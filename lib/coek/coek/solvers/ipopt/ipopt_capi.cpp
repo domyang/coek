@@ -6,6 +6,9 @@
 #include "coek/api/expression.hpp"
 #include "coek/api/objective.hpp"
 #include "coek/autograd/autograd.hpp"
+#ifdef WITH_ASL
+#    include "coek/autograd/asl_repn.hpp"
+#endif
 #include "coek/model/model_repn.hpp"
 #include "coek/solvers/loadlib.h"
 #include "coek/util/sequence.hpp"
@@ -185,6 +188,21 @@ bool IpoptModel::get_bounds_info(Index /*n*/, Number* x_l, Number* x_u, Index /*
         x_u[i] = v.upper();
         // std::cout << "x " << i << " " << x_l[i] << " " << x_u[i] << std::endl << std::flush;
     }
+
+    // The ASL NL writer removes constant terms from constraint bodies and
+    // shifts the bounds.  Ipopt evaluates those rewritten bodies, so it must
+    // receive the matching bounds parsed from the NL file.
+#ifdef WITH_ASL
+    if (auto* asl = dynamic_cast<ASL_Repn*>(nlpmodel.repn.get())) {
+        std::vector<double> lower, upper;
+        asl->get_constraint_bounds(lower, upper);
+        for (size_t j = 0; j < lower.size(); ++j) {
+            g_l[j] = lower[j];
+            g_u[j] = upper[j];
+        }
+        return true;
+    }
+#endif
 
     // std::cout << "  num constraints: " << nlpmodel.num_constraints() << std::endl;
     for (size_t j = 0; j < nlpmodel.repn->model.repn->constraints.size(); j++) {

@@ -59,6 +59,24 @@ size_t ASL_Repn::num_nonzeros_Jacobian() const { return nnz_jac_g; }
 
 size_t ASL_Repn::num_nonzeros_Hessian_Lagrangian() const { return nnz_lag_h; }
 
+void ASL_Repn::get_constraint_bounds(std::vector<double>& lower,
+                                     std::vector<double>& upper) const
+{
+    ASL_pfgh* asl = asl_;
+    lower.resize(nc);
+    upper.resize(nc);
+    for (size_t i = 0; i < nc; ++i) {
+        if (Urhsx) {
+            lower[i] = LUrhs[i];
+            upper[i] = Urhsx[i];
+        }
+        else {
+            lower[i] = LUrhs[2 * i];
+            upper[i] = LUrhs[2 * i + 1];
+        }
+    }
+}
+
 void ASL_Repn::set_variables(std::vector<double>& x) { set_variables(&(x[0]), x.size()); }
 
 void ASL_Repn::set_variables(const double* x, size_t n)

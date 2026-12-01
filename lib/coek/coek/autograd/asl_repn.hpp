@@ -72,6 +72,9 @@ class ASL_Repn : public NLPModelRepn {
 
     size_t num_nonzeros_Hessian_Lagrangian() const;
 
+    // Bounds after the NL writer has moved constant body terms to the RHS.
+    void get_constraint_bounds(std::vector<double>& lower, std::vector<double>& upper) const;
+
     void set_variables(std::vector<double>& x);
     void set_variables(const double* x, size_t n);
 
